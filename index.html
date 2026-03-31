@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>魚を投げるだけ 2.5D試作</title>
+  <title>魚を投げるだけ</title>
   <style>
     body {
       margin: 0;
@@ -11,7 +11,6 @@
       background: #87ceeb;
       font-family: sans-serif;
     }
-
     #game-container {
       width: 100vw;
       height: 100vh;
@@ -23,13 +22,85 @@
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script>
-    class GameScene extends Phaser.Scene {
+    class BootScene extends Phaser.Scene {
       constructor() {
-        super("GameScene");
+        super("BootScene");
       }
-
       preload() {
         this.load.image("fugu", "assets/fugu.png");
+      }
+      create() {
+        this.scene.start("TitleScene");
+      }
+    }
+
+    class TitleScene extends Phaser.Scene {
+      constructor() {
+        super("TitleScene");
+      }
+
+      create() {
+        this.add.rectangle(480, 270, 960, 540, 0x87ceeb);
+        this.add.rectangle(480, 130, 960, 180, 0xb3e5fc);
+
+        this.add.text(480, 90, "魚を投げるだけ", {
+          fontSize: "42px",
+          color: "#000",
+          fontStyle: "bold"
+        }).setOrigin(0.5);
+
+        this.add.text(480, 145, "タイトル画面", {
+          fontSize: "26px",
+          color: "#000"
+        }).setOrigin(0.5);
+
+        const btn1 = this.createMenuButton(480, 260, 360, 80, 0x42a5f5, "試作①  対戦ゲーム");
+        btn1.on("pointerdown", () => {
+          this.scene.start("BattleScene");
+        });
+
+        const btn2 = this.createMenuButton(480, 380, 360, 80, 0xffb74d, "試作②  物理投射ゲーム");
+        btn2.on("pointerdown", () => {
+          this.scene.start("PhysicsThrowScene");
+        });
+
+        this.add.text(480, 485, "クリックで開始", {
+          fontSize: "20px",
+          color: "#000"
+        }).setOrigin(0.5);
+      }
+
+      createMenuButton(x, y, w, h, color, label) {
+        const container = this.add.container(x, y);
+
+        const bg = this.add.rectangle(0, 0, w, h, color).setStrokeStyle(4, 0x000000, 0.25);
+        const text = this.add.text(0, 0, label, {
+          fontSize: "28px",
+          color: "#000",
+          fontStyle: "bold"
+        }).setOrigin(0.5);
+
+        container.add([bg, text]);
+        bg.setInteractive({ useHandCursor: true });
+
+        bg.on("pointerover", () => {
+          bg.setScale(1.04);
+          text.setScale(1.04);
+        });
+        bg.on("pointerout", () => {
+          bg.setScale(1);
+          text.setScale(1);
+        });
+
+        container.setSize(w, h);
+        container.bg = bg;
+        return bg;
+      }
+    }
+
+    class BattleScene extends Phaser.Scene {
+      constructor() {
+        super("BattleScene");
       }
 
       create() {
@@ -50,26 +121,14 @@
         this.canThrow = true;
         this.enemyCanThrow = true;
 
-        this.playerAmmo = {
-          saba: 3,
-          fugu: 3,
-          kajiki: 3,
-          ika: 3
-        };
-
-        this.enemyAmmo = {
-          saba: 3,
-          fugu: 3,
-          kajiki: 3,
-          ika: 3
-        };
+        this.playerAmmo = { saba: 3, fugu: 3, kajiki: 3, ika: 3 };
+        this.enemyAmmo = { saba: 3, fugu: 3, kajiki: 3, ika: 3 };
 
         this.fishes = [];
         this.inkZones = [];
         this.pickups = [];
         this.obstacles = [];
 
-        // 背景
         this.add.rectangle(480, 270, 960, 540, 0x87ceeb);
         this.add.rectangle(480, 120, 960, 120, 0xb3e5fc);
 
@@ -95,29 +154,19 @@
           line.strokePath();
         }
 
-        this.add.text(18, this.fieldTop - 10, "奥", {
-          fontSize: "20px",
-          color: "#000"
-        });
+        this.add.text(18, this.fieldTop - 10, "奥", { fontSize: "20px", color: "#000" });
+        this.add.text(18, this.fieldBottom - 25, "手前", { fontSize: "20px", color: "#000" });
 
-        this.add.text(18, this.fieldBottom - 25, "手前", {
-          fontSize: "20px",
-          color: "#000"
-        });
-
-        // プレイヤー
         this.player = this.createCharacter(180, 400, 0x1e88e5, "player");
         this.player.shadow = this.add.ellipse(this.player.x, this.player.y + 24, 46, 14, 0x000000, 0.25);
         this.player.bodyShape = this.add.rectangle(this.player.x, this.player.y, 44, 64, 0x1e88e5);
 
-        // 敵
         this.enemy = this.createCharacter(760, 260, 0xe53935, "enemy");
         this.enemy.shadow = this.add.ellipse(this.enemy.x, this.enemy.y + 24, 46, 14, 0x000000, 0.25);
         this.enemy.bodyShape = this.add.rectangle(this.enemy.x, this.enemy.y, 44, 64, 0xe53935);
 
-        // 障害物
-       this.createObstacle(480, 325, 90, 110);
-        // UI
+        this.createObstacle(480, 325, 90, 110);
+
         this.playerHPText = this.add.text(20, 20, "自分HP: 100", {
           fontSize: "24px",
           color: "#000"
@@ -130,8 +179,8 @@
 
         this.infoText = this.add.text(
           20, 55,
-          "移動: ← → ↑ ↓ / 1=サバ 2=フグ 3=カジキ 4=イカ / Space=投げる",
-          { fontSize: "18px", color: "#000" }
+          "移動: ← → ↑ ↓ / 1=サバ 2=フグ 3=カジキ 4=イカ / Space=投げる / ESC=タイトル",
+          { fontSize: "17px", color: "#000" }
         );
 
         this.fishLabelText = this.add.text(20, 82, "選択中: サバ", {
@@ -150,15 +199,22 @@
           fontStyle: "bold"
         }).setOrigin(0.5);
 
-        // 入力
+        this.backBtn = this.add.text(905, 18, "タイトルへ", {
+          fontSize: "18px",
+          color: "#000",
+          backgroundColor: "#ffffffaa",
+          padding: { x: 8, y: 4 }
+        }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+        this.backBtn.on("pointerdown", () => this.scene.start("TitleScene"));
+
         this.cursors = this.input.keyboard.createCursorKeys();
         this.key1 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
         this.key2 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
         this.key3 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
         this.key4 = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.FOUR);
         this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+        this.escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
-        // 敵AI
         this.time.addEvent({
           delay: 1300,
           loop: true,
@@ -173,7 +229,6 @@
           callbackScope: this
         });
 
-        // 補充魚スポーン
         this.time.addEvent({
           delay: 2800,
           loop: true,
@@ -188,10 +243,7 @@
 
       createCharacter(x, y, color, side) {
         return {
-          x,
-          y,
-          color,
-          side,
+          x, y, color, side,
           moveSpeedX: 220,
           moveSpeedY: 160,
           speedMultiplier: 1
@@ -202,38 +254,37 @@
         const shadow = this.add.ellipse(x, y + h / 2 - 6, w * 0.9, 16, 0x000000, 0.18);
         const body = this.add.rectangle(x, y, w, h, 0x795548);
         const top = this.add.rectangle(x, y - h / 2 + 8, w * 0.9, 12, 0xa1887f);
-
-        const obstacle = { x, y, w, h, shadow, body, top };
-        this.obstacles.push(obstacle);
+        this.obstacles.push({ x, y, w, h, shadow, body, top });
       }
 
       update() {
-        if (this.isGameOver) return;
+        if (Phaser.Input.Keyboard.JustDown(this.escKey)) {
+          this.scene.start("TitleScene");
+          return;
+        }
 
-        this.updateCharacterSpeedMultiplier(this.player);
-        this.updateCharacterSpeedMultiplier(this.enemy);
-
-        this.handleInput();
-        this.updateFishSelection();
-        this.updatePlayerThrow();
-        this.updateFishes();
-        this.updateInkZones();
-        this.updatePickups();
-        this.updateAmmoText();
-
-        this.refreshCharacterVisual(this.player);
-        this.refreshCharacterVisual(this.enemy);
-        this.sortDepths();
+        if (!this.isGameOver) {
+          this.updateCharacterSpeedMultiplier(this.player);
+          this.updateCharacterSpeedMultiplier(this.enemy);
+          this.handleInput();
+          this.updateFishSelection();
+          this.updatePlayerThrow();
+          this.updateFishes();
+          this.updateInkZones();
+          this.updatePickups();
+          this.updateAmmoText();
+          this.refreshCharacterVisual(this.player);
+          this.refreshCharacterVisual(this.enemy);
+          this.sortDepths();
+        }
       }
 
       updateCharacterSpeedMultiplier(ch) {
         ch.speedMultiplier = 1;
-
         for (const ink of this.inkZones) {
           if (!ink.alive) continue;
           const dx = Math.abs(ch.x - ink.x);
           const dy = Math.abs(ch.y - ink.y);
-
           if (dx < ink.w / 2 && dy < ink.h / 2) {
             ch.speedMultiplier = 0.45;
             break;
@@ -247,7 +298,6 @@
 
         if (this.cursors.left.isDown) vx = -1;
         else if (this.cursors.right.isDown) vx = 1;
-
         if (this.cursors.up.isDown) vy = -1;
         else if (this.cursors.down.isDown) vy = 1;
 
@@ -266,14 +316,11 @@
         for (const obs of this.obstacles) {
           const halfW = obs.w / 2 + 18;
           const halfH = obs.h / 2 + 22;
-
           const dx = ch.x - obs.x;
           const dy = ch.y - obs.y;
-
           if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
             const overlapX = halfW - Math.abs(dx);
             const overlapY = halfH - Math.abs(dy);
-
             if (overlapX < overlapY) {
               ch.x += dx > 0 ? overlapX : -overlapX;
             } else {
@@ -304,40 +351,29 @@
 
       updatePlayerThrow() {
         if (!Phaser.Input.Keyboard.JustDown(this.spaceKey) || !this.canThrow) return;
-
         if (this.playerAmmo[this.selectedFish] <= 0) {
           this.cameraShakeSmall();
           return;
         }
-
         this.playerAmmo[this.selectedFish]--;
         this.throwFish(this.player, this.enemy, this.selectedFish);
 
         this.canThrow = false;
-        this.time.delayedCall(450, () => {
-          this.canThrow = true;
-        });
+        this.time.delayedCall(450, () => { this.canThrow = true; });
       }
 
       throwFish(owner, target, type) {
         const dir = owner.side === "player" ? 1 : -1;
-
         let fish = {
-          owner,
-          target,
-          type,
+          owner, target, type,
           x: owner.x + dir * 28,
           y: owner.y - 8,
-          vx: 0,
-          vy: 0,
+          vx: 0, vy: 0,
           alive: true,
           damage: 0,
           explodeDamage: 0,
           explodeRadius: 0,
-          body: null,
-          tail: null,
-          shadow: null,
-          bombTimer: null,
+          body: null, tail: null, shadow: null, bombTimer: null,
           createsInk: false
         };
 
@@ -345,21 +381,15 @@
           fish.vx = dir * 460;
           fish.damage = 14;
           fish.body = this.add.ellipse(fish.x, fish.y, 36, 18, 0x90a4ae);
-          fish.tail = this.add.triangle(
-            fish.x - dir * 16, fish.y,
-            0, 0, 12, 6, 12, -6,
-            0x78909c
-          );
+          fish.tail = this.add.triangle(fish.x - dir * 16, fish.y, 0,0,12,6,12,-6, 0x78909c);
         }
 
         if (type === "fugu") {
           fish.vx = dir * 320;
-          fish.damage = 10;
           fish.explodeDamage = 24;
           fish.explodeRadius = 85;
           fish.body = this.add.image(fish.x, fish.y, "fugu");
           fish.body.setDisplaySize(40, 40);
-
           fish.bombTimer = this.time.delayedCall(500, () => {
             if (fish.alive) this.explodeFish(fish);
           });
@@ -369,32 +399,21 @@
           fish.vx = dir * 240;
           fish.damage = 35;
           fish.body = this.add.ellipse(fish.x, fish.y, 56, 16, 0x546e7a);
-          fish.tail = this.add.triangle(
-            fish.x - dir * 26, fish.y,
-            0, 0, 14, 8, 14, -8,
-            0x455a64
-          );
-          fish.sword = this.add.triangle(
-            fish.x + dir * 28, fish.y,
-            0, 0, 26 * dir, -3, 26 * dir, 3,
-            0xb0bec5
-          );
+          fish.tail = this.add.triangle(fish.x - dir * 26, fish.y, 0,0,14,8,14,-8, 0x455a64);
+          fish.sword = this.add.triangle(fish.x + dir * 28, fish.y, 0,0,26*dir,-3,26*dir,3, 0xb0bec5);
         }
 
         if (type === "ika") {
           fish.vx = dir * 300;
-          fish.damage = 0;
           fish.explodeDamage = 4;
           fish.explodeRadius = 75;
           fish.createsInk = true;
-
           fish.body = this.add.ellipse(fish.x, fish.y, 28, 40, 0x7b1fa2);
           fish.legs = [];
           for (let i = 0; i < 4; i++) {
             const leg = this.add.rectangle(fish.x - 10 + i * 7, fish.y + 18, 4, 16, 0x6a1b9a);
             fish.legs.push(leg);
           }
-
           fish.bombTimer = this.time.delayedCall(1000, () => {
             if (fish.alive) this.explodeFish(fish);
           });
@@ -406,7 +425,6 @@
 
       updateFishes() {
         const dt = this.game.loop.delta / 1000;
-
         for (const fish of this.fishes) {
           if (!fish.alive) continue;
 
@@ -421,12 +439,10 @@
             fish.tail.y = fish.y;
             fish.tail.rotation = fish.body.rotation;
           }
-
           if (fish.sword) {
             fish.sword.x = fish.x;
             fish.sword.y = fish.y;
           }
-
           if (fish.legs) {
             for (let i = 0; i < fish.legs.length; i++) {
               fish.legs[i].x = fish.x - 10 + i * 7;
@@ -436,28 +452,22 @@
 
           fish.shadow.x = fish.x;
           fish.shadow.y = fish.y + 18;
-
           fish.body.rotation += 0.12 * (fish.owner.side === "player" ? 1 : -1);
           if (fish.sword) fish.sword.rotation = fish.body.rotation;
 
           if (this.checkFishObstacleHit(fish)) {
-            if (fish.type === "fugu" || fish.type === "ika") {
-              this.explodeFish(fish);
-            } else {
-              this.removeFish(fish);
-            }
+            if (fish.type === "fugu" || fish.type === "ika") this.explodeFish(fish);
+            else this.removeFish(fish);
             continue;
           }
 
-          if (fish.type === "saba" || fish.type === "kajiki") {
-            if (this.checkFishHit(fish, fish.target)) {
-              this.damageCharacter(fish.target, fish.damage);
-              this.hitFlash(fish.target);
-              this.cameraShakeSmall();
-              this.splashEffect(fish.x, fish.y, fish.type === "kajiki" ? 0x607d8b : 0x90a4ae);
-              this.removeFish(fish);
-              continue;
-            }
+          if ((fish.type === "saba" || fish.type === "kajiki") && this.checkFishHit(fish, fish.target)) {
+            this.damageCharacter(fish.target, fish.damage);
+            this.hitFlash(fish.target);
+            this.cameraShakeSmall();
+            this.splashEffect(fish.x, fish.y, fish.type === "kajiki" ? 0x607d8b : 0x90a4ae);
+            this.removeFish(fish);
+            continue;
           }
 
           if ((fish.type === "fugu" || fish.type === "ika") && this.checkFishHit(fish, fish.target)) {
@@ -466,14 +476,10 @@
           }
 
           if (fish.x < -100 || fish.x > 1060) {
-            if (fish.type === "fugu" || fish.type === "ika") {
-              this.explodeFish(fish);
-            } else {
-              this.removeFish(fish);
-            }
+            if (fish.type === "fugu" || fish.type === "ika") this.explodeFish(fish);
+            else this.removeFish(fish);
           }
         }
-
         this.fishes = this.fishes.filter(f => f.alive);
       }
 
@@ -487,10 +493,7 @@
         for (const obs of this.obstacles) {
           const dx = Math.abs(fish.x - obs.x);
           const dy = Math.abs(fish.y - obs.y);
-
-          if (dx < obs.w / 2 + 10 && dy < obs.h / 2 + 10) {
-            return true;
-          }
+          if (dx < obs.w / 2 + 10 && dy < obs.h / 2 + 10) return true;
         }
         return false;
       }
@@ -500,30 +503,23 @@
 
         const x = fish.x;
         const y = fish.y;
-
         const boomColor = fish.type === "ika" ? 0x9c27b0 : 0xff9800;
 
         const boom = this.add.circle(x, y, 10, boomColor, 0.9);
         this.tweens.add({
-          targets: boom,
-          radius: fish.explodeRadius,
-          alpha: 0,
-          duration: 220,
+          targets: boom, radius: fish.explodeRadius, alpha: 0, duration: 220,
           onComplete: () => boom.destroy()
         });
 
         const flash = this.add.circle(x, y, fish.explodeRadius * 0.7, 0xffffff, 0.55);
         this.tweens.add({
-          targets: flash,
-          alpha: 0,
-          duration: 120,
+          targets: flash, alpha: 0, duration: 120,
           onComplete: () => flash.destroy()
         });
 
         this.cameraShakeBig();
 
-        const targets = [this.player, this.enemy];
-        for (const t of targets) {
+        for (const t of [this.player, this.enemy]) {
           const dist = Phaser.Math.Distance.Between(x, y, t.x, t.y);
           if (dist <= fish.explodeRadius) {
             this.damageCharacter(t, fish.explodeDamage);
@@ -535,7 +531,6 @@
           const p = this.add.circle(x, y, Phaser.Math.Between(3, 6), boomColor);
           const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
           const len = Phaser.Math.Between(40, 110);
-
           this.tweens.add({
             targets: p,
             x: x + Math.cos(angle) * len,
@@ -546,25 +541,14 @@
           });
         }
 
-        if (fish.createsInk) {
-          this.createInkZone(x, y);
-        }
-
+        if (fish.createsInk) this.createInkZone(x, y);
         this.removeFish(fish);
       }
 
       createInkZone(x, y) {
-        const ink = {
-          x,
-          y,
-          w: 120,
-          h: 80,
-          alive: true
-        };
-
+        const ink = { x, y, w: 120, h: 80, alive: true };
         ink.body = this.add.ellipse(x, y + 8, ink.w, ink.h, 0x311b92, 0.5);
         ink.ring = this.add.ellipse(x, y + 8, ink.w * 0.75, ink.h * 0.5, 0x4527a0, 0.35);
-
         this.inkZones.push(ink);
 
         this.time.delayedCall(10000, () => {
@@ -595,24 +579,13 @@
           }
         }
 
-        const pickup = {
-          type,
-          x,
-          y,
-          alive: true
-        };
-
+        const pickup = { type, x, y, alive: true };
         pickup.shadow = this.add.ellipse(x, y + 18, 22, 8, 0x000000, 0.16);
 
-        if (type === "saba") {
-          pickup.body = this.add.ellipse(x, y, 28, 14, 0x90a4ae);
-        } else if (type === "fugu") {
-          pickup.body = this.add.circle(x, y, 14, 0xffeb3b);
-        } else if (type === "kajiki") {
-          pickup.body = this.add.ellipse(x, y, 40, 12, 0x546e7a);
-        } else if (type === "ika") {
-          pickup.body = this.add.ellipse(x, y, 22, 30, 0x7b1fa2);
-        }
+        if (type === "saba") pickup.body = this.add.ellipse(x, y, 28, 14, 0x90a4ae);
+        else if (type === "fugu") pickup.body = this.add.circle(x, y, 14, 0xffeb3b);
+        else if (type === "kajiki") pickup.body = this.add.ellipse(x, y, 40, 12, 0x546e7a);
+        else pickup.body = this.add.ellipse(x, y, 22, 30, 0x7b1fa2);
 
         pickup.label = this.add.text(x, y - 24, this.getFishShortName(type), {
           fontSize: "14px",
@@ -643,7 +616,6 @@
             this.removePickup(pickup);
           }
         }
-
         this.pickups = this.pickups.filter(p => p.alive);
       }
 
@@ -672,7 +644,6 @@
           const s = this.add.circle(x, y, Phaser.Math.Between(3, 5), color);
           const angle = Phaser.Math.FloatBetween(-2.6, -0.4);
           const dist = Phaser.Math.Between(18, 55);
-
           this.tweens.add({
             targets: s,
             x: x + Math.cos(angle) * dist,
@@ -685,12 +656,8 @@
       }
 
       enemyUpdateAI() {
-        if (this.isGameOver) return;
-
         const diffY = this.player.y - this.enemy.y;
-        if (Math.abs(diffY) > 12) {
-          this.enemy.y += Math.sign(diffY) * 18 * this.enemy.speedMultiplier;
-        }
+        if (Math.abs(diffY) > 12) this.enemy.y += Math.sign(diffY) * 18 * this.enemy.speedMultiplier;
 
         const diffX = this.player.x - this.enemy.x;
         if (diffX < -250) this.enemy.x -= 20 * this.enemy.speedMultiplier;
@@ -701,26 +668,20 @@
       }
 
       enemyThrowAI() {
-        if (this.isGameOver || !this.enemyCanThrow) return;
+        if (!this.enemyCanThrow) return;
 
         const choices = ["saba", "fugu", "kajiki", "ika"];
         const available = choices.filter(type => this.enemyAmmo[type] > 0);
-
         if (available.length === 0) return;
 
         let fishType = available[Phaser.Math.Between(0, available.length - 1)];
-
-        if (Math.abs(this.enemy.x - this.player.x) > 320 && this.enemyAmmo.kajiki > 0) {
-          fishType = "kajiki";
-        }
+        if (Math.abs(this.enemy.x - this.player.x) > 320 && this.enemyAmmo.kajiki > 0) fishType = "kajiki";
 
         this.enemyAmmo[fishType]--;
         this.throwFish(this.enemy, this.player, fishType);
 
         this.enemyCanThrow = false;
-        this.time.delayedCall(850, () => {
-          this.enemyCanThrow = true;
-        });
+        this.time.delayedCall(850, () => { this.enemyCanThrow = true; });
       }
 
       damageCharacter(target, amount) {
@@ -738,24 +699,17 @@
       hitFlash(target) {
         const original = target.color;
         target.bodyShape.fillColor = 0xffffff;
-
         this.time.delayedCall(80, () => {
           if (target.bodyShape) target.bodyShape.fillColor = original;
         });
       }
 
       refreshCharacterVisual(ch) {
-        const scale = Phaser.Math.Linear(
-          0.78,
-          1.08,
-          (ch.y - this.fieldTop) / (this.fieldBottom - this.fieldTop)
-        );
-
+        const scale = Phaser.Math.Linear(0.78, 1.08, (ch.y - this.fieldTop) / (this.fieldBottom - this.fieldTop));
         ch.shadow.x = ch.x;
         ch.shadow.y = ch.y + 24;
         ch.shadow.scaleX = scale;
         ch.shadow.scaleY = scale;
-
         ch.bodyShape.x = ch.x;
         ch.bodyShape.y = ch.y;
         ch.bodyShape.setScale(scale);
@@ -768,27 +722,10 @@
       }
 
       sortDepths() {
-        const objects = [
-          this.player.shadow,
-          this.enemy.shadow,
-          this.player.bodyShape,
-          this.enemy.bodyShape
-        ];
-
-        for (const obs of this.obstacles) {
-          objects.push(obs.shadow, obs.body, obs.top);
-        }
-
-        for (const ink of this.inkZones) {
-          if (!ink.alive) continue;
-          objects.push(ink.body, ink.ring);
-        }
-
-        for (const pickup of this.pickups) {
-          if (!pickup.alive) continue;
-          objects.push(pickup.shadow, pickup.body, pickup.label);
-        }
-
+        const objects = [this.player.shadow, this.enemy.shadow, this.player.bodyShape, this.enemy.bodyShape];
+        for (const obs of this.obstacles) objects.push(obs.shadow, obs.body, obs.top);
+        for (const ink of this.inkZones) if (ink.alive) objects.push(ink.body, ink.ring);
+        for (const pickup of this.pickups) if (pickup.alive) objects.push(pickup.shadow, pickup.body, pickup.label);
         for (const fish of this.fishes) {
           if (!fish.alive) continue;
           objects.push(fish.shadow, fish.body);
@@ -796,11 +733,7 @@
           if (fish.sword) objects.push(fish.sword);
           if (fish.legs) objects.push(...fish.legs);
         }
-
-        for (const obj of objects) {
-          if (!obj) continue;
-          obj.depth = obj.y;
-        }
+        for (const obj of objects) if (obj) obj.depth = obj.y;
       }
 
       clampCharacter(ch) {
@@ -818,15 +751,12 @@
 
       removeFish(fish) {
         fish.alive = false;
-
         if (fish.bombTimer) fish.bombTimer.remove(false);
         if (fish.body) fish.body.destroy();
         if (fish.tail) fish.tail.destroy();
         if (fish.shadow) fish.shadow.destroy();
         if (fish.sword) fish.sword.destroy();
-        if (fish.legs) {
-          for (const leg of fish.legs) leg.destroy();
-        }
+        if (fish.legs) for (const leg of fish.legs) leg.destroy();
       }
 
       endGame(message) {
@@ -836,13 +766,329 @@
       }
     }
 
+    class PhysicsThrowScene extends Phaser.Scene {
+      constructor() {
+        super("PhysicsThrowScene");
+      }
+
+      create() {
+        this.isDragging = false;
+        this.hasShot = false;
+        this.previewLine = null;
+        this.currentFish = null;
+        this.projectiles = [];
+        this.boxes = [];
+        this.physicsBoxes = [];
+        this.targets = [];
+        this.gameOverText = null;
+
+        this.add.rectangle(480, 270, 960, 540, 0x87ceeb);
+        this.add.rectangle(480, 470, 960, 140, 0x8bc34a);
+
+        this.backBtn = this.add.text(905, 18, "タイトルへ", {
+          fontSize: "18px",
+          color: "#000",
+          backgroundColor: "#ffffffaa",
+          padding: { x: 8, y: 4 }
+        }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+        this.backBtn.on("pointerdown", () => this.scene.start("TitleScene"));
+
+        this.add.text(20, 20, "試作② 物理投射ゲーム", {
+          fontSize: "28px",
+          color: "#000",
+          fontStyle: "bold"
+        });
+
+        this.add.text(20, 58, "魚をドラッグして引っ張って離す / ESC=タイトル", {
+          fontSize: "18px",
+          color: "#000"
+        });
+
+        this.escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+
+        this.physics.world.setBounds(0, 0, 960, 540);
+
+        const ground = this.add.rectangle(480, 505, 960, 70, 0x689f38);
+        this.physics.add.existing(ground, true);
+
+        this.launchPoint = { x: 120, y: 390 };
+        this.add.circle(this.launchPoint.x, this.launchPoint.y, 26, 0xffffff, 0.35);
+        this.add.circle(this.launchPoint.x, this.launchPoint.y, 8, 0x000000, 0.35);
+
+        this.createProjectileReady();
+        this.createStageObjects();
+        this.createInputHandlers();
+      }
+
+      createProjectileReady() {
+        if (this.currentFish) this.currentFish.destroy();
+
+        this.currentFish = this.physics.add.image(this.launchPoint.x, this.launchPoint.y, "fugu");
+        this.currentFish.setDisplaySize(44, 44);
+        this.currentFish.setCircle(20);
+        this.currentFish.setImmovable(true);
+        this.currentFish.body.allowGravity = false;
+        this.currentFish.body.moves = false;
+        this.currentFish.isReady = true;
+      }
+
+      createStageObjects() {
+        const boxData = [
+          { x: 650, y: 430, w: 60, h: 60, color: 0x8d6e63 },
+          { x: 710, y: 430, w: 60, h: 60, color: 0x8d6e63 },
+          { x: 680, y: 370, w: 60, h: 60, color: 0xa1887f },
+          { x: 770, y: 430, w: 70, h: 90, color: 0x6d4c41 }
+        ];
+
+        for (const data of boxData) {
+          const box = this.add.rectangle(data.x, data.y, data.w, data.h, data.color);
+          this.physics.add.existing(box);
+          box.body.setCollideWorldBounds(true);
+          box.body.setBounce(0.2);
+          box.body.setFriction(0.8, 0.8);
+          box.body.setMass((data.w * data.h) / 1200);
+          this.physicsBoxes.push(box);
+        }
+
+        const targetData = [
+          { x: 760, y: 290, r: 22, color: 0xe53935 },
+          { x: 820, y: 390, r: 22, color: 0xd81b60 }
+        ];
+
+        for (const data of targetData) {
+          const target = this.add.circle(data.x, data.y, data.r, data.color);
+          this.physics.add.existing(target);
+          target.body.setCircle(data.r);
+          target.body.setCollideWorldBounds(true);
+          target.body.setBounce(0.35);
+          target.body.setMass(1.4);
+          target.hp = 30;
+          this.targets.push(target);
+        }
+
+        for (const obj of [...this.physicsBoxes, ...this.targets]) {
+          for (const other of [...this.physicsBoxes, ...this.targets]) {
+            if (obj !== other) this.physics.add.collider(obj, other);
+          }
+        }
+      }
+
+      createInputHandlers() {
+        this.input.on("pointerdown", (pointer) => {
+          if (this.hasShot || !this.currentFish) return;
+
+          const dist = Phaser.Math.Distance.Between(pointer.x, pointer.y, this.currentFish.x, this.currentFish.y);
+          if (dist <= 40) {
+            this.isDragging = true;
+          }
+        });
+
+        this.input.on("pointermove", (pointer) => {
+          if (!this.isDragging || !this.currentFish) return;
+
+          const maxDrag = 110;
+          const dx = pointer.x - this.launchPoint.x;
+          const dy = pointer.y - this.launchPoint.y;
+          const len = Math.sqrt(dx * dx + dy * dy) || 1;
+          const clamped = Math.min(len, maxDrag);
+
+          const nx = dx / len;
+          const ny = dy / len;
+
+          this.currentFish.x = this.launchPoint.x + nx * clamped;
+          this.currentFish.y = this.launchPoint.y + ny * clamped;
+
+          if (this.previewLine) this.previewLine.destroy();
+          this.previewLine = this.add.line(
+            0, 0,
+            this.launchPoint.x, this.launchPoint.y,
+            this.currentFish.x, this.currentFish.y,
+            0x000000, 0.7
+          ).setOrigin(0, 0);
+        });
+
+        this.input.on("pointerup", () => {
+          if (!this.isDragging || !this.currentFish) return;
+
+          this.isDragging = false;
+          this.hasShot = true;
+
+          const dx = this.launchPoint.x - this.currentFish.x;
+          const dy = this.launchPoint.y - this.currentFish.y;
+
+          this.currentFish.body.moves = true;
+          this.currentFish.body.allowGravity = true;
+          this.currentFish.setBounce(0.45);
+          this.currentFish.setCollideWorldBounds(true);
+          this.currentFish.setVelocity(dx * 4.6, dy * 4.6);
+          this.currentFish.setAngularVelocity(420);
+
+          if (this.previewLine) {
+            this.previewLine.destroy();
+            this.previewLine = null;
+          }
+
+          this.projectiles.push(this.currentFish);
+
+          for (const box of this.physicsBoxes) {
+            this.physics.add.collider(this.currentFish, box, this.onProjectileHitObject, null, this);
+          }
+
+          for (const target of this.targets) {
+            this.physics.add.collider(this.currentFish, target, this.onProjectileHitTarget, null, this);
+          }
+
+          this.time.delayedCall(2500, () => {
+            if (this.currentFish && this.currentFish.active) {
+              this.explodeProjectile(this.currentFish);
+            }
+          });
+        });
+      }
+
+      onProjectileHitObject(projectile, obj) {
+        if (!projectile.active || projectile.hasExploded) return;
+        obj.body.velocity.x += projectile.body.velocity.x * 0.18;
+        obj.body.velocity.y += projectile.body.velocity.y * 0.18;
+        this.cameras.main.shake(80, 0.004);
+      }
+
+      onProjectileHitTarget(projectile, target) {
+        if (!projectile.active || projectile.hasExploded) return;
+
+        target.hp -= 15;
+        target.fillColor = 0xffffff;
+        this.time.delayedCall(80, () => {
+          if (target.active) target.fillColor = target.hp > 15 ? 0xe53935 : 0xd81b60;
+        });
+
+        if (target.hp <= 0) {
+          const burst = this.add.circle(target.x, target.y, 12, 0xff5722);
+          this.tweens.add({
+            targets: burst, radius: 50, alpha: 0, duration: 220,
+            onComplete: () => burst.destroy()
+          });
+
+          target.destroy();
+          this.targets = this.targets.filter(t => t !== target);
+
+          if (this.targets.length === 0) {
+            this.showPhysicsWin();
+          }
+        }
+      }
+
+      explodeProjectile(projectile) {
+        if (!projectile || !projectile.active || projectile.hasExploded) return;
+        projectile.hasExploded = true;
+
+        const x = projectile.x;
+        const y = projectile.y;
+        const radius = 90;
+
+        const boom = this.add.circle(x, y, 10, 0xff9800, 0.9);
+        this.tweens.add({
+          targets: boom, radius: radius, alpha: 0, duration: 220,
+          onComplete: () => boom.destroy()
+        });
+
+        const allBodies = [...this.physicsBoxes, ...this.targets];
+        for (const obj of allBodies) {
+          if (!obj.active) continue;
+          const dx = obj.x - x;
+          const dy = obj.y - y;
+          const dist = Math.max(Phaser.Math.Distance.Between(x, y, obj.x, obj.y), 1);
+
+          if (dist <= radius) {
+            const force = (radius - dist) * 7.5;
+            obj.body.velocity.x += (dx / dist) * force;
+            obj.body.velocity.y += (dy / dist) * force - 60;
+
+            if (this.targets.includes(obj)) {
+              obj.hp -= 10;
+              if (obj.hp <= 0 && obj.active) {
+                const burst = this.add.circle(obj.x, obj.y, 12, 0xff5722);
+                this.tweens.add({
+                  targets: burst, radius: 50, alpha: 0, duration: 220,
+                  onComplete: () => burst.destroy()
+                });
+                obj.destroy();
+                this.targets = this.targets.filter(t => t !== obj);
+              }
+            }
+          }
+        }
+
+        this.cameras.main.shake(180, 0.012);
+        projectile.destroy();
+
+        if (this.targets.length === 0) {
+          this.showPhysicsWin();
+        } else {
+          this.time.delayedCall(1000, () => {
+            this.hasShot = false;
+            this.createProjectileReady();
+          });
+        }
+      }
+
+      showPhysicsWin() {
+        if (this.gameOverText) return;
+        this.gameOverText = this.add.text(480, 120, "ステージクリア！", {
+          fontSize: "40px",
+          color: "#000",
+          fontStyle: "bold",
+          backgroundColor: "#ffffffaa",
+          padding: { x: 16, y: 8 }
+        }).setOrigin(0.5);
+
+        this.time.delayedCall(1400, () => {
+          this.hasShot = true;
+          this.createProjectileReady();
+          this.resetPhysicsStage();
+          if (this.gameOverText) {
+            this.gameOverText.destroy();
+            this.gameOverText = null;
+          }
+          this.hasShot = false;
+        });
+      }
+
+      resetPhysicsStage() {
+        for (const box of this.physicsBoxes) if (box.active) box.destroy();
+        for (const target of this.targets) if (target.active) target.destroy();
+        this.physicsBoxes = [];
+        this.targets = [];
+        this.createStageObjects();
+      }
+
+      update() {
+        if (Phaser.Input.Keyboard.JustDown(this.escKey)) {
+          this.scene.start("TitleScene");
+          return;
+        }
+
+        for (const p of this.projectiles) {
+          if (p.active) p.rotation += 0.08;
+        }
+        this.projectiles = this.projectiles.filter(p => p.active);
+      }
+    }
+
     const config = {
       type: Phaser.AUTO,
       parent: "game-container",
       width: 960,
       height: 540,
       backgroundColor: "#87ceeb",
-      scene: [GameScene]
+      physics: {
+        default: "arcade",
+        arcade: {
+          gravity: { y: 620 },
+          debug: false
+        }
+      },
+      scene: [BootScene, TitleScene, BattleScene, PhysicsThrowScene]
     };
 
     new Phaser.Game(config);
